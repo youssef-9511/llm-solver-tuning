@@ -45,7 +45,7 @@ There are two Python environments, because the controlling program and the solve
 versions are fixed in the two requirements files. Run all commands on this page from the main folder of the repository.
 
 ```bash
-git clone https://github.com/Rhine-AI-Lab/or-opt.git && cd or-opt
+git clone https://github.com/youssef-9511/llm-solver-tuning.git && cd llm-solver-tuning
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python -r requirements.txt
 uv venv --python 3.11 .venv-grb11

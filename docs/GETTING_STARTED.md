@@ -66,7 +66,7 @@ weights), `.env` and any license. They are git-ignored.
 The project uses Python virtual environments created with [uv](https://docs.astral.sh/uv/):
 
 ```bash
-git clone https://github.com/Rhine-AI-Lab/or-opt.git && cd or-opt
+git clone https://github.com/youssef-9511/llm-solver-tuning.git && cd llm-solver-tuning
 uv venv --python 3.12 .venv                      # harness, agent, analysis (gurobipy 13)
 uv pip install --python .venv/bin/python -r requirements.txt
 uv venv --python 3.11 .venv-grb11                # solver workers for GRIMIP-comparable runs
@@ -156,8 +156,8 @@ Set a spending limit on the provider's dashboard.
 
 ### GitHub access
 
-- The repo is `Rhine-AI-Lab/or-opt` (private). An organization admin adds you as a
-  collaborator. You then use **your own** GitHub account.
+- The repo is `youssef-9511/llm-solver-tuning` (public), a fork of `Rhine-AI-Lab/or-opt`.
+  To push, ask its owner to add you as a collaborator. You then use **your own** GitHub account.
 - Authenticate with an SSH key (https://docs.github.com/en/authentication/connecting-to-github-with-ssh),
   or with the GitHub CLI (`gh auth login`).
 - If you use a personal access token, make it a *fine-grained* token, limited to

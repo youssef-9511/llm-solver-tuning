@@ -10,14 +10,11 @@ from collections import Counter, defaultdict
 from by_group import APP, CHANGES, EFFECT, TRACK, TYPE, TYPES, pair_effects
 from control import best, finals
 from main_tables import EXCLUDED, HERE, METHODS, ROWS, interval, log_ratios, pct, scores
-from run_checks import SOLVES, clean, probes, where
+from run_checks import SOLVES, probes, where
 
 NAMES = {"default": "Defaults", "screen": "Screen", "llm": "LLM", "screen_llm": "Screen+LLM", "llm_batch": "LLM batch",
          "narrow": "LLM space+SMAC", "random": "Random", "smac": "SMAC"}
 BLOCKS = {}
-CHOICE = {(c["round"], c["track"], c["method"], c["instance"]): clean(c["params"])
-          for c in csv.DictReader(open(HERE.parent / "results/batches/choices.csv"))}
-INFO = {r["instance"]: r for r in ROWS}
 
 
 def num(x, d=1, sign=False):
@@ -85,12 +82,13 @@ for t in ("hard", "easy"):
         if len(f) == 8:
             known["random6", t][n] = st.fmean(f.values())
 lines = []
-for other, name in (("screen", "Screen"), ("random6", "Screen+6 random$^{a}$"), ("random", "Random"), ("llm", "LLM"), ("smac", "SMAC")):
+for other, name in (("screen", "Screen"), ("random6", "Screen+6 random"), ("random", "Random"), ("llm", "LLM"), ("smac", "SMAC")):
     cells = [name]
     for t in ("hard", "easy"):
         x = known.get((other, t)) or d[t][other]
+        lr = log_ratios(d[t]["screen_llm"], x, sorted(x))
         diff = [d[t]["screen_llm"][n] - x[n] for n in sorted(x)]
-        cells.append(f"{num(st.fmean(diff), 1, True)} {span(diff)}" + (f" ({len(x)})" if (other, t) in known else ""))
+        cells += [str(len(x)), f"{num(pct(st.fmean(lr)), 1, True)} {span(lr, pct)}", f"{num(st.fmean(diff), 1, True)} {span(diff)}"]
     lines.append(" & ".join(cells) + r" \\")
 BLOCKS["tab_pairs"] = "\n".join(lines)
 
@@ -149,7 +147,7 @@ for a, first, second in (("WF_OTS", "MIPFocus=1", "Method=2"), ("SC", "Cuts=0", 
     lines.append(" & ".join(cells) + r" \\")
 BLOCKS["tab_combo"] = "\n".join(lines)
 
-# outcomes of the hard final solves
+# outcomes of the final solves
 lines = []
 for m in ["default"] + METHODS:
     cells = [NAMES[m]]
@@ -165,42 +163,6 @@ for m in ["default"] + METHODS:
             cells += [num(st.median(solved)), num(st.fmean(solved))]
     lines.append(" & ".join(cells) + r" \\")
 BLOCKS["tab_outcomes"] = "\n".join(lines)
-
-# single solves: first problem (alphabetical) of every application, final seed 1
-first = {}
-for n in sorted(INFO):
-    if INFO[n]["round"] == "2" and n not in EXCLUDED:
-        first.setdefault((INFO[n]["track"], INFO[n]["application"]), n)
-
-
-def value(x):
-    x = float(x)
-    if x == int(x) and abs(x) < 1e9:
-        return num(x, 0)
-    return num(x, 1 if abs(x) >= 1e6 else 2 if abs(x) >= 1000 else 4)
-
-
-def setting(text):
-    p = eval(text)  # our own JSON dictionaries
-    return "defaults" if not p else ", ".join(f"{k}={v}" for k, v in p.items())
-
-
-lines = []
-for t in ("hard", "easy"):
-    lines.append(rf"\multicolumn{{8}}{{l}}{{\emph{{{t.capitalize()} problems (time limit {300 if t == 'hard' else 600}\,s)}}}} \\")
-    for a in APPS:
-        if (t, a) not in first:
-            continue
-        n = first[(t, a)]
-        for m in ("default", "screen_llm"):
-            r = next(x for x in ROWS if x["instance"] == n and x["method"] == m and x["seed"] == "1")
-            status = "optimal" if r["status"] == "2" else "time limit"
-            name = (r"\texttt{" + n.replace("_", r"\_") + "}") if m == "default" else ""
-            lines.append(" & ".join([name, setting(CHOICE.get(("2", t, m, n), "{}")), status, value(r["obj_val"]), value(r["obj_bound"]),
-                                     num(100 * float(r["gap"]), 2), num(float(r["runtime"])), num(float(r["pdi"])) if t == "hard" else "--"]) + r" \\")
-    if t == "hard":
-        lines.append(r"\midrule")
-BLOCKS["tab_solves"] = "\n".join(lines)
 
 # cost
 llm = defaultdict(list)
